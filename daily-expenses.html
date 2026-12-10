@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Daily Expenses</title>
-<meta name="claude:search" content="A daily expense tracker in euro or rupee. Shows your salary and what is left after expenses, Germany to India transfers, loan EMIs, premium plan payments and credit card payments. Has a side menu, due dates with reminders on the dashboard, a monthly paid checklist that resets each month, a Manage page to edit or delete anything, reports, CSV download and backup. Data stays in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--bd:#e3e1da;--ac:#0f766e;--ac2:#fff;--bad:#b42318;--bar:#d9efec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -130,7 +129,7 @@ button{cursor:pointer}button.p{background:var(--ac);color:var(--ac2);border-colo
 <section class="card"><h2>🧾 Expenses</h2><div id="mex"></div></section>
 <section class="card"><h2>💰 Added money (earlier entries)</h2><div id="mfd"></div></section>
 <section class="card"><h2>🇩🇪 → 🇮🇳 Transfers</h2><div id="mtx"></div></section>
-</div><div class="pg" data-pg="reports"><section class="card"><h2>📄 Reports</h2><div class="row" style="margin-bottom:8px"><select id="rt" aria-label="Report type"><option value="d">Daily report</option><option value="m">Monthly report</option><option value="a">All data</option></select><input id="rd" type="date" aria-label="Day"><input id="rm" type="month" aria-label="Month" hidden></div><div id="rs" style="margin-bottom:10px;font-weight:600"></div><div class="row"><button class="p" id="dc">⬇ Download CSV</button><button id="dj">Backup (JSON)</button><button id="rj">Restore backup</button><input id="rf" type="file" accept=".json,application/json" hidden></div><small id="dm" style="color:var(--bad)"></small><br><small style="color:var(--mu)">For a PDF, use this page’s Export menu and choose PDF. It prints the report selected above.</small></section>
+</div><div class="pg" data-pg="reports"><section class="card"><h2>📄 Reports</h2><div class="row" style="margin-bottom:8px"><select id="rt" aria-label="Report type"><option value="d">Daily report</option><option value="m">Monthly report</option><option value="a">All data</option></select><input id="rd" type="date" aria-label="Day"><input id="rm" type="month" aria-label="Month" hidden></div><div id="rs" style="margin-bottom:10px;font-weight:600"></div><div class="row"><button class="p" id="dc">⬇ Download CSV</button><button id="dj">Backup (JSON)</button><button id="rj">Restore backup</button><input id="rf" type="file" accept=".json,application/json" hidden></div><small id="dm" style="color:var(--bad)"></small><br><small style="color:var(--mu)">For a PDF, use your browser's Print menu and choose Save as PDF. It prints the report selected above.</small></section>
 </div><section class="pr" id="pr"></section>
 </main>
 <script>
@@ -225,7 +224,8 @@ $("th").onclick=()=>{const dark=matchMedia("(prefers-color-scheme:dark)").matche
 ["fm","fc","fs"].forEach(i=>$(i).oninput=render);
 $("clr").onclick=()=>{if(!confirmClear){confirmClear=true;setTimeout(()=>{confirmClear=false;render()},3000);render();return}ex=[];fd=[];tx=[];bl={loans:[],cards:[],subs:[{id:1,name:"YouTube Premium",price:0,mem:[1,2,3,4,5,6].map(i=>({id:i,name:"Member "+i,pm:{}}))}]};sv("ex",ex);sv("fd",fd);sv("tx",tx);sv("bl",bl);st.sm={};sv("st",st);confirmClear=false;render()};
 function rep(){const rt=$("rt").value,rk=rt==="d"?$("rd").value:$("rm").value;const inR=x=>rt==="a"||(rt==="d"?x.date===rk:x.date.slice(0,7)===rk);return{rt,rk,rex:ex.filter(inR),rfd:fd.filter(inR),rtx:tx.filter(inR),title:rt==="d"?"Daily report: "+rk:rt==="m"?"Monthly report: "+rk:"All data"}}
-async function sv2(name,data){const m=$("dm");try{const d=window.claude&&await claude.use("downloads");if(!d){m.textContent="Downloads are not available here. Use Export → PDF instead.";return}m.textContent="";await d.save({filename:name,data})}catch(e){m.textContent=e&&e.code==="declined"?"":"Could not save the file."}}
+// Downloads: works in any normal browser via a temporary link
+function sv2(name,data){const m=$("dm");try{const type=name.endsWith(".json")?"application/json":"text/csv";const blob=new Blob([data],{type:type+";charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);m.textContent=""}catch(e){m.textContent="Could not save the file."}}
 $("dc").onclick=()=>{const R=rep(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';const rows=[["Type","Date","Category","Note","Amount"],...R.rfd.map(x=>["Fund",x.date,"",x.note||"",x.amt]),...R.rex.map(x=>["Expense",x.date,x.cat,x.note||"",x.amt]),...R.rtx.map(x=>["Transfer EUR→INR",x.date,"","₹"+x.inr+" @ "+x.rate.toFixed(2)+(x.note?" · "+x.note:""),x.eur])];sv2("expenses-"+(R.rt==="a"?"all":R.rk)+".csv","\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\n"))};
 $("dj").onclick=()=>sv2("expenses-backup.json",JSON.stringify({ex,fd,tx,bl,st}));
 $("rj").onclick=()=>$("rf").click();
