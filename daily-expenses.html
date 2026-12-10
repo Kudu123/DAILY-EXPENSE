@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Expenses</title>
+<meta name="claude:search" content="A daily expense tracker in euro or rupee. Shows your salary and what is left after expenses, Germany to India transfers, loan EMIs, premium plan payments and credit card payments. Has a side menu, due dates with reminders on the dashboard, a monthly paid checklist that resets each month, a Manage page to edit or delete anything, reports, CSV download and backup. Data stays in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--bd:#e3e1da;--ac:#0f766e;--ac2:#fff;--bad:#b42318;--bar:#d9efec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--card:#1f1f1d;--tx:#f0efe9;--mu:#a3a29a;--bd:#33332f;--ac:#2dd4bf;--ac2:#06201d;--bad:#f97066;--bar:#1c3a37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141413;--card:#1f1f1d;--tx:#f0efe9;--mu:#a3a29a;--bd:#33332f;--ac:#2dd4bf;--ac2:#06201d;--bad:#f97066;--bar:#1c3a37;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat small{color:var(--mu);display:block}.stat b{font-size:20px}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 10px;min-width:0}
+button{cursor:pointer}button.p{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.bar{height:10px;border-radius:6px;background:var(--bar);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
+.bar.over i{background:var(--bad)}
+.li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--bd);align-items:center}
+.li:first-child{border-top:0}.li .m{color:var(--mu);font-size:13px}.amt{font-weight:600;white-space:nowrap}
+.ib{padding:4px 8px;flex:none}
+.cat{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.cat span:first-child{width:92px;flex:none}.cat .bar{flex:1}.cat span:last-child{width:76px;text-align:right;flex:none}
+.days{display:flex;gap:6px;align-items:flex-end;height:110px}.days div{flex:1;text-align:center;font-size:11px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.days i{display:block;background:var(--ac);border-radius:5px 5px 0 0;min-height:2px}
+.empty{color:var(--mu);text-align:center;padding:14px}
+.pr{display:none}
+.pg{display:none}.pg.on{display:block}summary::-webkit-details-marker{display:none}header{flex-wrap:wrap;gap:8px}
+.hb{display:flex;flex-direction:column;justify-content:center;gap:5px;width:42px;height:42px;padding:0 10px;flex:none}.hb span{display:block;height:2px;background:var(--tx);border-radius:2px}
+#nv{position:fixed;top:0;left:0;bottom:0;width:78%;max-width:300px;z-index:20;background:var(--card);border-right:1px solid var(--bd);padding:calc(16px + env(safe-area-inset-top,0px)) 10px 16px;transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility .25s;overflow-y:auto;box-shadow:4px 0 24px rgba(0,0,0,.2)}#nv.open{transform:none;visibility:visible}#nv h3{margin:0 8px 10px;font-size:16px}#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:15;opacity:0;pointer-events:none;transition:opacity .25s}#ov.open{opacity:1;pointer-events:auto}#nv a{display:block;padding:11px 12px;border-radius:10px;color:var(--tx);text-decoration:none;font-weight:500}#nv a.on{background:var(--bar);color:var(--ac)}
+@media print{html body{background:#fff!important;color:#000!important}main>*:not(.pr){display:none!important}.pr{display:block!important;color:#000}.pr table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px}.pr td,.pr th{border:1px solid #999;padding:4px 6px;text-align:left}.pr h2{margin:14px 0 6px}.pr tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div style="display:flex;align-items:center;gap:10px"><button id="mb" class="hb" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button><h1 id="pt">💸 Daily Expenses</h1></div>
+<div class="row" style="flex:none"><select id="cur" aria-label="Currency"><option value="€">Euro (€)</option><option value="₹">Indian Rupee (₹)</option></select><button id="th" title="Toggle theme">🌓</button></div></header>
+<div id="ov"></div><nav id="nv"><h3>Menu</h3><a href="#home">🏠 Dashboard</a><a href="#income-expense">📊 Income &amp; Expense</a><a href="#salary">💼 Salary &amp; Details</a><a href="#transfers">🇩🇪 → 🇮🇳 Transfers</a><a href="#bills">🧾 Subscriptions &amp; Loans</a><a href="#manage">⚙️ Manage (edit &amp; delete)</a><a href="#reports">📄 Reports</a></nav>
+<div class="pg" data-pg="income-expense">
+<section class="card"><h2>📊 Income &amp; Expense</h2>
+<div class="row" style="margin-bottom:10px"><input id="im" type="month" aria-label="Month"><select id="ik" aria-label="Show"><option value="">Income + expense</option><option value="i">Income only</option><option value="e">Expense only</option></select></div>
+<div class="grid" style="margin-bottom:10px"><div class="card stat" style="margin:0"><small>Income</small><b id="iI">0</b></div><div class="card stat" style="margin:0"><small>Expense</small><b id="iE">0</b></div><div class="card stat" style="margin:0"><small>Net</small><b id="iN">0</b></div></div>
+</section>
+
+<section class="card"><h2>Statement</h2><div id="il"></div></section></div><div class="pg" data-pg="transfers">
+
+<section class="card"><h2>🇩🇪 → 🇮🇳 Money transfer to India</h2>
+<div class="grid" style="margin-bottom:10px"><div class="card stat" style="margin:0"><small>Total sent</small><b id="tS">€0</b></div><div class="card stat" style="margin:0"><small>Total received</small><b id="tR">₹0</b></div><div class="card stat" style="margin:0"><small>Average rate</small><b id="tA">–</b></div><div class="card stat" style="margin:0"><small>Fees paid</small><b id="tF">€0</b></div></div>
+<div class="row" style="margin-bottom:8px"><input id="te" type="number" min="0" step="any" placeholder="Sent amount (€)" inputmode="decimal"><input id="tr" type="number" min="0" step="any" placeholder="Rate (₹ per €)" inputmode="decimal"><input id="ti" type="number" min="0" step="any" placeholder="Received (₹)" inputmode="decimal"></div>
+<div class="row" style="margin-bottom:8px"><input id="tf" type="number" min="0" step="any" placeholder="Fee (€, optional)" inputmode="decimal"><input id="td" type="date"><input id="tn" type="text" placeholder="Recipient or service (optional)" style="flex:2 1 150px"></div>
+<div class="row"><button class="p" id="tadd">Add transfer</button></div><small id="te2" style="color:var(--bad)"></small>
+<div id="tl"></div></section>
+
+</div><div class="pg" data-pg="home"><div id="rem"></div><section class="grid" style="margin-bottom:12px">
+<div class="card stat" style="margin:0"><small>Salary (this month)</small><b id="sSal">–</b></div><div class="card stat" style="margin:0"><small>Salary left</small><b id="sL">–</b></div>
+<div class="card stat" style="margin:0"><small>Today</small><b id="sT">0</b></div>
+<div class="card stat" style="margin:0"><small>This month</small><b id="sM">0</b></div>
+<div class="card stat" style="margin:0"><small>Daily average</small><b id="sA">0</b></div>
+<div class="card stat" style="margin:0"><small>All time</small><b id="sAll">0</b></div>
+</section>
+
+<div id="upl"></div>
+
+<section class="card">
+<h2 id="ft">Add expense</h2>
+<div class="row" style="margin-bottom:8px">
+<input id="a" type="number" min="0" step="any" placeholder="Amount" inputmode="decimal">
+<select id="c"></select>
+<input id="d" type="date">
+</div>
+<div class="row"><input id="n" type="text" placeholder="Note (optional)" style="flex:3 1 200px"><button class="p" id="sv">Add</button><button id="cx" hidden>Cancel</button></div>
+<small id="er" style="color:var(--bad)"></small>
+</section>
+
+<section class="card">
+<h2>Insights</h2><div id="in" style="margin-bottom:16px"></div><h2>Overview</h2>
+<div class="days" id="dy"></div>
+<div id="cb" style="margin-top:14px"></div>
+</section>
+
+<section class="card">
+<h2>Expenses</h2>
+<div class="row" style="margin-bottom:8px">
+<input id="fm" type="month" aria-label="Month">
+<select id="fc" aria-label="Category"></select>
+<input id="fs" type="search" placeholder="Search notes" style="flex:2 1 150px">
+</div>
+<div class="row" style="margin-bottom:6px;align-items:center"><span id="ftot" style="font-weight:600">0</span><button id="clr" style="flex:none">Clear all data</button></div>
+<div id="ls"></div>
+</section>
+</div><div class="pg" data-pg="bills">
+<section class="card"><h2>🧾 Monthly checklist</h2>
+<div class="row" style="margin-bottom:10px"><input id="bm" type="month" aria-label="Month"></div>
+<div class="grid" style="margin-bottom:8px"><div class="card stat" style="margin:0"><small>Loans paid</small><b id="bLP">0</b></div><div class="card stat" style="margin:0"><small>Loans pending</small><b id="bLN">0</b></div><div class="card stat" style="margin:0"><small>Premium collected</small><b id="bYC">0</b></div><div class="card stat" style="margin:0"><small>Premium pending</small><b id="bYN">0</b></div></div>
+<small style="color:var(--mu)">Ticks reset automatically every new month. Pick an earlier month to see what was paid then.</small><div id="allp" style="margin-top:10px"></div>
+</section>
+<div id="subs"></div>
+<section class="card"><h2>💳 Credit cards</h2><div id="ch"></div><div id="cc"></div></section>
+<section class="card"><h2>🏦 Loans</h2><div id="lh"></div><small style="color:var(--mu)">Add, edit or delete loans in Manage.</small>
+<div id="ll"></div></section>
+<section class="card"><h2>📅 All data by month</h2><div id="bh"></div></section>
+</div><div class="pg" data-pg="salary">
+<section class="card"><h2>💼 Salary</h2>
+<div class="row" style="margin-bottom:8px"><input id="slm" type="month" aria-label="Month"><input id="sla" type="number" min="0" step="any" placeholder="Salary for this month" inputmode="decimal"><button class="p" id="sls">Save salary</button></div>
+<small id="slh" style="color:var(--mu)"></small></section>
+<section class="card"><h2>📉 Salary breakdown</h2><div id="slb"></div></section>
+<section class="card"><h2>🔍 Detailed expenses</h2><div id="sld"></div></section>
+</div><div class="pg" data-pg="manage">
+<section class="card"><h2>⚙️ Manage: edit &amp; delete</h2>
+<small style="color:var(--mu)">All edit and delete actions are on this page. Tap ✏️ to edit or 🗑️ to delete (tap twice to confirm).</small>
+<div class="row" style="margin-top:10px"><input id="mgm" type="month" aria-label="Month"></div>
+<small style="color:var(--mu)">The month filter applies to expenses, income and transfers. Clear it to see everything.</small></section>
+<section class="card"><h2>📺 Premium plans</h2>
+<div class="row" style="margin-bottom:8px"><input id="spn" type="text" placeholder="Plan name (YouTube, Netflix…)"><input id="spp" type="number" min="0" step="any" placeholder="Price per month" inputmode="decimal"><input id="spd" type="number" min="1" max="31" step="1" placeholder="Due day (1-31)"><input id="spr" type="number" min="0" step="1" placeholder="Remind days before (2)"><button class="p" id="spa">Add premium plan</button></div>
+<small id="sper" style="color:var(--bad)"></small><div id="mps"></div></section>
+<section class="card"><h2>🏦 Loans</h2>
+<div class="row" style="margin-bottom:8px"><input id="ln" type="text" placeholder="Loan name"><input id="le" type="number" min="0" step="any" placeholder="Monthly EMI" inputmode="decimal"><input id="lm" type="number" min="0" step="1" placeholder="Remaining months (optional)"><input id="lday" type="number" min="1" max="31" step="1" placeholder="Due day (1-31)"><input id="lrd" type="number" min="0" step="1" placeholder="Remind days before (2)"></div>
+<div class="row"><button class="p" id="la">Add loan</button></div><small id="ler" style="color:var(--bad)"></small>
+<div id="mls"></div></section>
+<section class="card"><h2>💳 Credit cards</h2>
+<div class="row" style="margin-bottom:8px"><input id="ccn" type="text" placeholder="Card name"><input id="ccl" type="number" min="0" step="any" placeholder="Credit limit (e.g. 30000)" inputmode="decimal"><input id="ccu" type="number" min="0" step="any" placeholder="Balance (amount used)" inputmode="decimal"><input id="ccd" type="number" min="1" max="31" step="1" placeholder="Due day (1-31)"><input id="ccr" type="number" min="0" step="1" placeholder="Remind days before (2)"></div>
+<div class="row"><button class="p" id="cca">Add credit card</button></div><small id="cer" style="color:var(--bad)"></small>
+<div id="mcc"></div></section>
+<section class="card"><h2>🧾 Expenses</h2><div id="mex"></div></section>
+<section class="card"><h2>💰 Added money (earlier entries)</h2><div id="mfd"></div></section>
+<section class="card"><h2>🇩🇪 → 🇮🇳 Transfers</h2><div id="mtx"></div></section>
+</div><div class="pg" data-pg="reports"><section class="card"><h2>📄 Reports</h2><div class="row" style="margin-bottom:8px"><select id="rt" aria-label="Report type"><option value="d">Daily report</option><option value="m">Monthly report</option><option value="a">All data</option></select><input id="rd" type="date" aria-label="Day"><input id="rm" type="month" aria-label="Month" hidden></div><div id="rs" style="margin-bottom:10px;font-weight:600"></div><div class="row"><button class="p" id="dc">⬇ Download CSV</button><button id="dj">Backup (JSON)</button><button id="rj">Restore backup</button><input id="rf" type="file" accept=".json,application/json" hidden></div><small id="dm" style="color:var(--bad)"></small><br><small style="color:var(--mu)">For a PDF, use this page’s Export menu and choose PDF. It prints the report selected above.</small></section>
+</div><section class="pr" id="pr"></section>
+</main>
+<script>
+const CATS=["🍔 Food","🚌 Transport","🏠 Housing","🛒 Groceries","💡 Bills","⛽ Fuel","🎬 Fun","💊 Health","👕 Shopping","📦 Other"];
+let ex=[],st={cur:"€",bud:0,theme:""},edit=null,confirmClear=false;
+const $=id=>document.getElementById(id);
+function ld(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ex=ld("ex",[]);let fd=ld("fd",[]),tx=ld("tx",[]),bl=ld("bl",null)||{};if(!Array.isArray(bl.loans))bl.loans=[];if(!Array.isArray(bl.cards))bl.cards=[];if(!Array.isArray(bl.subs))bl.subs=[{id:1,name:"YouTube Premium",price:bl.price||0,mem:Array.isArray(bl.mem)?bl.mem:[1,2,3,4,5,6].map(i=>({id:i,name:"Member "+i,pm:{}}))}];delete bl.mem;delete bl.price;st=Object.assign(st,ld("st",{}));if(st.cur!=="€"&&st.cur!=="₹")st.cur="€";
+const today=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const money=n=>{const s=(Math.round(n*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});return st.cur+s};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=a=>a.reduce((t,e)=>t+e.amt,0);
+function init(){
+ $("c").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+ $("fc").innerHTML='<option value="">All categories</option>'+CATS.map(c=>`<option>${c}</option>`).join("");
+ $("d").value=today();$("fm").value=today().slice(0,7);$("rd").value=today();$("rm").value=today().slice(0,7);$("im").value=today().slice(0,7);$("bm").value=today().slice(0,7);$("mgm").value=today().slice(0,7);$("slm").value=today().slice(0,7);$("cur").value=st.cur;
+ if(st.theme)document.documentElement.dataset.theme=st.theme;
+ render();
+}
+function render(){
+ const t=today(),mo=t.slice(0,7);
+ const mEx=ex.filter(e=>e.date.slice(0,7)===mo);
+ $("sT").textContent=money(sum(ex.filter(e=>e.date===t)));
+ $("sM").textContent=money(sum(mEx));
+ const dom=new Date().getDate();$("sA").textContent=money(sum(mEx)/dom);
+ $("sAll").textContent=money(sum(ex));
+ // last 7 days
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");days.push([k,d.toLocaleDateString(undefined,{weekday:"short"}),sum(ex.filter(e=>e.date===k))])}
+ const mx=Math.max(1,...days.map(d=>d[2]));
+ $("dy").innerHTML=days.map(d=>`<div title="${money(d[2])}"><i style="height:${d[2]/mx*80}px"></i>${d[1]}</div>`).join("");
+ // filtered
+ const fm=$("fm").value,fc=$("fc").value,fs=$("fs").value.toLowerCase();
+ const f=ex.filter(e=>(!fm||e.date.slice(0,7)===fm)&&(!fc||e.cat===fc)&&(!fs||(e.note||"").toLowerCase().includes(fs)||e.cat.toLowerCase().includes(fs))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+ $("ftot").textContent=`${f.length} items · ${money(sum(f))}`;
+ // category breakdown for filtered
+ const by={};f.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amt);
+ const tot=sum(f)||1;
+ $("cb").innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="cat"><span>${esc(c)}</span><div class="bar"><i style="width:${v/tot*100}%"></i></div><span>${money(v)}</span></div>`).join("")||'<div class="empty">No data for this filter.</div>';
+ $("ls").innerHTML=f.map(e=>`<div class="li"><div><div>${esc(e.cat)}${e.note?" · "+esc(e.note):""}</div><div class="m">${e.date}</div></div><span class="amt">${money(e.amt)}</span></div>`).join("")||'<div class="empty">No expenses yet. Add your first one above.</div>';
+ const srt=a=>a.slice().sort((x,y)=>x.date.localeCompare(y.date)||x.id-y.id);
+ const tb=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;
+ const R=rep(),rt=R.rt,rk=R.rk,rex=R.rex,rfd=R.rfd,rtx=R.rtx,title=R.title;
+ $("rd").hidden=rt!=="d";$("rm").hidden=rt!=="m";renderBills();renderCards();renderManage();renderSalary();
+ const im=$("im").value||today().slice(0,7),ik=$("ik").value,K=salCalc(im),rows=[];
+ if(K.sal)rows.push({k:"i",id:"sal",amt:K.sal,cat:"💼 Salary",note:"",date:im});
+ if(K.col)rows.push({k:"i",id:"col",amt:K.col,cat:"📺 Collected from members",note:"",date:im});
+ K.exM.forEach(e=>rows.push({k:"e",id:e.id,amt:e.amt,cat:e.cat,note:e.note,date:e.date}));
+ K.txM.forEach(x=>rows.push({k:"e",id:"t"+x.id,amt:x.eur+(x.fee||0),cat:"🇩🇪 → 🇮🇳 Transfer",note:x.note,date:x.date}));
+ K.loansPaid.forEach(x=>rows.push({k:"e",id:"l"+x.id,amt:x.emi,cat:"🏦 Loan EMI",note:x.name,date:im}));
+ K.plansPaid.forEach(x=>rows.push({k:"e",id:"p"+x.id,amt:x.price,cat:"📺 Premium plan",note:x.name,date:im}));
+ K.ccL.forEach(({c,p})=>rows.push({k:"e",id:"c"+p.id,amt:p.amt,cat:"💳 Card payment",note:c.name,date:p.date}));
+ const iI=sum(rows.filter(x=>x.k==="i")),iE=sum(rows.filter(x=>x.k==="e"));
+ $("iI").textContent=money(iI);$("iE").textContent=money(iE);$("iN").textContent=money(iI-iE);$("iN").style.color=iI-iE<0?"var(--bad)":"";
+ const srows=rows.filter(x=>!ik||x.k===ik).sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));
+ $("il").innerHTML=srows.map(x=>`<div class="li"><div><div>${esc(x.cat)}${x.note?" · "+esc(x.note):""}</div><div class="m">${x.date}</div></div><span class="amt" style="color:${x.k==="i"?"var(--ac)":"var(--bad)"}">${x.k==="i"?"+":"−"}${money(x.amt)}</span></div>`).join("")||'<div class="empty">Nothing to show for this filter.</div>';
+ const eu=n=>"€"+(Math.round(n*100)/100).toLocaleString(undefined,{maximumFractionDigits:2}),ru=n=>"₹"+(Math.round(n*100)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
+ const sE=tsum(tx,"eur"),sI=tsum(tx,"inr");
+ $("tS").textContent=eu(sE);$("tR").textContent=ru(sI);$("tA").textContent=sE?"₹"+(sI/sE).toFixed(2)+" / €":"–";$("tF").textContent=eu(tsum(tx,"fee"));
+ $("tl").innerHTML=tx.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).map(x=>`<div class="li"><div><div>${eu(x.eur)} → ${ru(x.inr)}${x.note?" · "+esc(x.note):""}</div><div class="m">${x.date} · rate ${x.rate.toFixed(2)}${x.fee?" · fee "+eu(x.fee):""}${x.ded?"":" · not deducted"}</div></div></div>`).join("")||'<div class="empty">No transfers yet.</div>';
+ $("rs").textContent=`${rex.length} expenses · ${money(sum(rex))} spent · ${money(sum(rfd))} funds added`;
+ const cat2={};rex.forEach(e=>cat2[e.cat]=(cat2[e.cat]||0)+e.amt);
+ const dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
+ const mc={};mEx.forEach(e=>mc[e.cat]=(mc[e.cat]||0)+e.amt);const top=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];const big=mEx.slice().sort((a,b)=>b.amt-a.amt)[0];
+ const ins=[];
+ ins.push(top?`Top category this month: ${esc(top[0])} (${money(top[1])})`:"No spending this month yet.");
+ if(big)ins.push(`Biggest expense: ${money(big.amt)} · ${esc(big.cat)}${big.note?" · "+esc(big.note):""} (${big.date})`);
+ ins.push(`Projected month-end spending: ${money(sum(mEx)/dom*dim)}`);
+ const ms=[];for(let i=5;i>=0;i--){const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");ms.push([d.toLocaleDateString(undefined,{month:"short"}),sum(ex.filter(e=>e.date.slice(0,7)===k))])}
+ const mm=Math.max(1,...ms.map(m=>m[1]));
+ $("in").innerHTML=ins.map(x=>`<div style="margin:4px 0">• ${x}</div>`).join("")+`<div class="days" style="margin-top:12px">${ms.map(m=>`<div title="${money(m[1])}"><i style="height:${m[1]/mm*80}px"></i>${m[0]}</div>`).join("")}</div><small style="color:var(--mu)">Last 6 months</small>`;
+ $("pr").innerHTML=`<h1>Daily Expenses Report</h1><p><b>${title}</b> · generated ${t}</p><p><b>Funds added:</b> ${money(sum(rfd))} &nbsp; <b>Total spent:</b> ${money(sum(rex))} &nbsp; <b>${rt==="a"?"Balance":"Net"}:</b> ${money(sum(rfd)-sum(rex))}</p><h2>By category</h2>${tb(["Category","Total"],Object.entries(cat2).sort((a,b)=>b[1]-a[1]).map(([c,v])=>[esc(c),money(v)]))}<h2>Funds added</h2>${tb(["Date","Source","Amount"],srt(rfd).map(x=>[x.date,esc(x.note||"Funds added"),money(x.amt)]))}<h2>Transfers to India</h2>${tb(["Date","Note","Sent (€)","Rate","Received (₹)","Fee (€)"],srt(rtx).map(x=>[x.date,esc(x.note||""),x.eur,x.rate.toFixed(2),x.inr,x.fee||0]))}<h2>All expenses</h2>${tb(["Date","Category","Note","Amount"],srt(rex).map(x=>[x.date,esc(x.cat),esc(x.note||""),money(x.amt)]))}`;
+ $("clr").textContent=confirmClear?"Tap again to confirm":"Clear all data";
+}
+function reset(){edit=null;$("a").value="";$("n").value="";$("d").value=today();$("sv").textContent="Add";$("ft").textContent="Add expense";$("cx").hidden=true;$("er").textContent=""}
+$("sv").onclick=()=>{
+ const amt=parseFloat($("a").value),date=$("d").value;
+ if(!(amt>0)){$("er").textContent="Enter an amount greater than 0.";return}
+ if(!date){$("er").textContent="Pick a date.";return}
+ const o={amt,cat:$("c").value,date,note:$("n").value.trim()};
+ if(edit){const e=ex.find(x=>x.id===edit);Object.assign(e,o)}else ex.push(Object.assign({id:Date.now()},o));
+ sv("ex",ex);reset();render();
+};
+$("cx").onclick=reset;
+$("ls").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.x){ex=ex.filter(x=>x.id!=b.dataset.x);sv("ex",ex);render()}
+ if(b.dataset.e){const x=ex.find(y=>y.id==b.dataset.e);edit=x.id;$("a").value=x.amt;$("c").value=x.cat;$("d").value=x.date;$("n").value=x.note||"";$("sv").textContent="Save changes";$("ft").textContent="Edit expense";$("cx").hidden=false;scrollTo({top:0,behavior:"smooth"})}
+};
+$("cur").onchange=()=>{st.cur=$("cur").value;sv("st",st);render()};
+$("th").onclick=()=>{const dark=matchMedia("(prefers-color-scheme:dark)").matches;const cur=document.documentElement.dataset.theme||(dark?"dark":"light");st.theme=cur==="dark"?"light":"dark";document.documentElement.dataset.theme=st.theme;sv("st",st)};
+["fm","fc","fs"].forEach(i=>$(i).oninput=render);
+$("clr").onclick=()=>{if(!confirmClear){confirmClear=true;setTimeout(()=>{confirmClear=false;render()},3000);render();return}ex=[];fd=[];tx=[];bl={loans:[],cards:[],subs:[{id:1,name:"YouTube Premium",price:0,mem:[1,2,3,4,5,6].map(i=>({id:i,name:"Member "+i,pm:{}}))}]};sv("ex",ex);sv("fd",fd);sv("tx",tx);sv("bl",bl);st.sm={};sv("st",st);confirmClear=false;render()};
+function rep(){const rt=$("rt").value,rk=rt==="d"?$("rd").value:$("rm").value;const inR=x=>rt==="a"||(rt==="d"?x.date===rk:x.date.slice(0,7)===rk);return{rt,rk,rex:ex.filter(inR),rfd:fd.filter(inR),rtx:tx.filter(inR),title:rt==="d"?"Daily report: "+rk:rt==="m"?"Monthly report: "+rk:"All data"}}
+async function sv2(name,data){const m=$("dm");try{const d=window.claude&&await claude.use("downloads");if(!d){m.textContent="Downloads are not available here. Use Export → PDF instead.";return}m.textContent="";await d.save({filename:name,data})}catch(e){m.textContent=e&&e.code==="declined"?"":"Could not save the file."}}
+$("dc").onclick=()=>{const R=rep(),q=s=>'"'+String(s).replace(/"/g,'""')+'"';const rows=[["Type","Date","Category","Note","Amount"],...R.rfd.map(x=>["Fund",x.date,"",x.note||"",x.amt]),...R.rex.map(x=>["Expense",x.date,x.cat,x.note||"",x.amt]),...R.rtx.map(x=>["Transfer EUR→INR",x.date,"","₹"+x.inr+" @ "+x.rate.toFixed(2)+(x.note?" · "+x.note:""),x.eur])];sv2("expenses-"+(R.rt==="a"?"all":R.rk)+".csv","\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\n"))};
+$("dj").onclick=()=>sv2("expenses-backup.json",JSON.stringify({ex,fd,tx,bl,st}));
+$("rj").onclick=()=>$("rf").click();
+$("rf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.ex)||!Array.isArray(j.fd))throw 0;ex=j.ex;fd=j.fd;tx=Array.isArray(j.tx)?j.tx:[];sv("tx",tx);if(j.bl&&Array.isArray(j.bl.loans)){bl=j.bl;if(!Array.isArray(bl.cards))bl.cards=[];if(!Array.isArray(bl.subs))bl.subs=[{id:1,name:"YouTube Premium",price:bl.price||0,mem:Array.isArray(bl.mem)?bl.mem:[]}];delete bl.mem;delete bl.price;sv("bl",bl)}if(j.st){st.bud=j.st.bud||0;st.cur=j.st.cur||st.cur;st.sm=j.st.sm||{};st.dl=j.st.dl||0;st.rg=j.st.rg||0}sv("ex",ex);sv("fd",fd);sv("st",st);$("cur").value=st.cur;$("dm").textContent="";render()}catch(x){$("dm").textContent="That file is not a valid backup."}e.target.value=""};
+["rt","rd","rm","im","ik","bm","mgm","slm"].forEach(i=>$(i).oninput=render);
+const tsum=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0);
+$("td").value=today();
+$("te").oninput=$("tr").oninput=()=>{const e=parseFloat($("te").value),r=parseFloat($("tr").value);if(e>0&&r>0)$("ti").value=(e*r).toFixed(2)};
+$("ti").oninput=()=>{const e=parseFloat($("te").value),i=parseFloat($("ti").value);if(e>0&&i>0)$("tr").value=(i/e).toFixed(4)};
+$("tadd").onclick=()=>{const eur=parseFloat($("te").value),date=$("td").value;let rate=parseFloat($("tr").value),inr=parseFloat($("ti").value);
+ if(!(eur>0)){$("te2").textContent="Enter the amount sent in euro.";return}
+ if(!date){$("te2").textContent="Pick a date.";return}
+ if(!(inr>0)&&rate>0)inr=eur*rate;if(!(rate>0)&&inr>0)rate=inr/eur;
+ if(!(inr>0)){$("te2").textContent="Enter the exchange rate or the rupees received.";return}
+ tx.push({id:Date.now(),eur,inr,rate,fee:parseFloat($("tf").value)||0,date,note:$("tn").value.trim(),ded:true});sv("tx",tx);["te","tr","ti","tf","tn"].forEach(i=>$(i).value="");$("te2").textContent="";render()};
+$("tl").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.t)return;tx=tx.filter(x=>x.id!=b.dataset.t);sv("tx",tx);render()};
+const PG={"home":"💸 Daily Expenses","income-expense":"📊 Income & Expense","transfers":"🇩🇪 → 🇮🇳 Transfers","bills":"🧾 Subscriptions & Loans","salary":"💼 Salary & Details","manage":"⚙️ Manage","reports":"📄 Reports"};
+function route(){let h=location.hash.slice(1);if(!PG[h])h="home";document.querySelectorAll(".pg").forEach(p=>p.classList.toggle("on",p.dataset.pg===h));document.querySelectorAll("#nv a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+h));$("pt").textContent=PG[h];closeNv();scrollTo(0,0)}
+addEventListener("hashchange",route);
+$("nv").onclick=e=>{if(e.target.closest("a"))setTimeout(route,0)};
+function closeNv(){$("nv").classList.remove("open");$("ov").classList.remove("open");$("mb").setAttribute("aria-expanded","false")}
+$("mb").onclick=()=>{const o=!$("nv").classList.contains("open");$("nv").classList.toggle("open",o);$("ov").classList.toggle("open",o);$("mb").setAttribute("aria-expanded",String(o))};
+$("ov").onclick=closeNv;
+const ef=n=>"€"+(Math.round(n*100)/100).toLocaleString(undefined,{maximumFractionDigits:2}),rf=n=>"₹"+(Math.round(n*100)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
+function renderBills(){
+ const m=$("bm").value||today().slice(0,7);
+ const lp=bl.loans.filter(x=>x.pm[m]),lT=tsum(bl.loans,"emi"),lPd=tsum(lp,"emi");
+ let pc=0,pn=0;
+ $("subs").innerHTML=bl.subs.map(s=>{const n=s.mem.length,sh=n?s.price/n:0,mp=s.mem.filter(x=>x.pm[m]).length,all=n>0&&mp===n;pc+=mp*sh;pn+=(n-mp)*sh;
+  return `<section class="card" style="${all?"border-left:5px solid var(--ac)":""}"><details ${all?"":"open"}><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">📺 ${esc(s.name)}</b><span style="color:${all?"var(--ac)":"var(--mu)"};font-size:13px;font-weight:600">${all?"✓ All paid":mp+" of "+n+" paid"}</span></summary><div style="margin-top:6px"><label style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><input type="checkbox" data-pp="${s.id}" ${s.pp&&s.pp[m]?"checked":""} style="width:22px;height:22px;flex:none"><span>I paid ${money(s.price)} for this plan${s.day?" (due day "+s.day+")":""}</span></label><small style="color:var(--mu)">${money(s.price)} per month · ${n} members · ${money(sh)} each · collected ${money(mp*sh)}</small>${n?`<div style="margin:8px 0"><button data-sa="${s.id}">${all?"Untick all":"Tick all"}</button></div>`:""}`+(s.mem.map(x=>`<div class="li"><div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0"><input type="checkbox" data-sm="${s.id}:${x.id}" ${x.pm[m]?"checked":""} style="width:22px;height:22px;flex:none" aria-label="Paid"><span>${esc(x.name)}</span></div><span class="amt" style="${x.pm[m]?"color:var(--ac)":""}">${money(sh)} ${x.pm[m]?"✓ Paid":"Pending"}</span></div>`).join("")||'<div class="empty">No members yet. Add them in Manage.</div>')+`</div></details></section>`}).join("")||'<section class="card"><div class="empty">No premium plans yet. Add one in Manage.</div></section>';
+ $("bLP").textContent=money(lPd);$("bLN").textContent=money(lT-lPd);$("bYC").textContent=money(pc);$("bYN").textContent=money(pn);
+ const lall=bl.loans.length>0&&lp.length===bl.loans.length;
+ $("lh").innerHTML=bl.loans.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:${lall?"var(--ac)":"var(--mu)"}">${lall?"✓ All loans paid":lp.length+" of "+bl.loans.length+" paid"}</b><button data-la2="1">${lall?"Untick all":"Tick all"}</button></div>`:"";
+ $("ll").innerHTML=bl.loans.map(x=>{const c=Object.keys(x.pm).length,left=x.months?Math.max(0,x.months-c):0;return `<div class="li"><div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0"><input type="checkbox" data-lp="${x.id}" ${x.pm[m]?"checked":""} style="width:22px;height:22px;flex:none" aria-label="Paid"><div><div>${esc(x.name)}${x.pm[m]?" ✓":""}</div><div class="m">Due day ${x.day||"–"}${x.months?` · ${c} of ${x.months} paid · ${left} left`:` · ${c} paid`}</div></div></div><span class="amt" style="${x.pm[m]?"color:var(--ac)":""}">${money(x.emi)}</span></div>`}).join("")||'<div class="empty">No loans yet. Add one in Manage.</div>';
+ const ks=new Set();bl.subs.forEach(s=>s.mem.forEach(x=>Object.keys(x.pm).forEach(k=>ks.add(k))));bl.loans.forEach(x=>Object.keys(x.pm).forEach(k=>ks.add(k)));
+ const tot=bl.loans.reduce((t,x)=>t+x.emi*Object.keys(x.pm).length,0),rem=bl.loans.reduce((t,x)=>t+(x.months?x.emi*Math.max(0,x.months-Object.keys(x.pm).length):0),0);
+ $("bh").innerHTML=`<div class="li"><div><div><b>Loans overview</b></div><div class="m">${bl.loans.length} loans · EMI per month ${money(lT)} · paid so far ${money(tot)} · remaining ${money(rem)}</div></div></div><div class="li"><div><div><b>Premium plans</b></div><div class="m">${bl.subs.map(s=>esc(s.name)+" "+money(s.price)+" ("+s.mem.length+" members)").join(" · ")||"None"}</div></div></div>`+[...ks].sort().reverse().map(k=>{let col=0,pd=0,tt=0;bl.subs.forEach(s=>{const n=s.mem.length,sh=n?s.price/n:0,c=s.mem.filter(x=>x.pm[k]).length;col+=c*sh;pd+=c;tt+=n});const l2=bl.loans.filter(x=>x.pm[k]);return `<div class="li"><div><div><b>${k}</b></div><div class="m">Premium: ${pd} of ${tt} paid (${money(col)}) · Loans: ${l2.length} of ${bl.loans.length} paid</div></div><span class="amt">${money(tsum(l2,"emi"))}</span></div>`}).join("");
+}
+$("subs").onchange=e=>{const t=e.target;if(t.dataset.pp){const s=bl.subs.find(y=>y.id==t.dataset.pp),m=bmo();s.pp=s.pp||{};if(t.checked)s.pp[m]=1;else delete s.pp[m];sv("bl",bl);render();return}if(!t.dataset.sm)return;const[sid,mid]=t.dataset.sm.split(":"),m=$("bm").value||today().slice(0,7),x=bl.subs.find(y=>y.id==sid).mem.find(y=>y.id==mid);if(t.checked)x.pm[m]=1;else delete x.pm[m];sv("bl",bl);render()};
+$("ll").onchange=e=>{const t=e.target;if(!t.dataset.lp)return;const m=$("bm").value||today().slice(0,7),x=bl.loans.find(y=>y.id==t.dataset.lp);if(t.checked)x.pm[m]=1;else delete x.pm[m];sv("bl",bl);render()};
+const FS={ex:[["amt","number","Amount"],["cat","cat","Category"],["date","date","Date"],["note","text","Note"]],fd:[["amt","number","Amount"],["date","date","Date"],["note","text","Note"]],tx:[["eur","number","Sent (€)"],["inr","number","Received (₹)"],["fee","number","Fee (€)"],["date","date","Date"],["note","text","Note"]],loan:[["name","text","Loan name"],["emi","number","Monthly EMI"],["rem","number","Remaining months"],["day","number","Due day (1-31)"],["rd","number","Remind days before"]],sub:[["name","text","Plan name"],["price","number","Price per month"],["day","number","Due day (1-31)"],["rd","number","Remind days before"]],card:[["name","text","Card name"],["limit","number","Credit limit"],["used","number","Balance (amount used)"],["day","number","Due day (1-31)"],["rd","number","Remind days before"]]};
+let me=null,cd="";
+const MG=document.querySelector('[data-pg="manage"]');
+function arr(t){return t==="ex"?ex:t==="fd"?fd:t==="tx"?tx:t==="loan"?bl.loans:t==="card"?bl.cards:bl.subs}
+function savT(t){if(t==="ex")sv("ex",ex);else if(t==="fd")sv("fd",fd);else if(t==="tx")sv("tx",tx);else sv("bl",bl)}
+function delT(t,id){const f=a=>a.filter(x=>x.id!=id);if(t==="ex")ex=f(ex);else if(t==="fd")fd=f(fd);else if(t==="tx")tx=f(tx);else if(t==="loan")bl.loans=f(bl.loans);else if(t==="card")bl.cards=f(bl.cards);else bl.subs=f(bl.subs);savT(t)}
+function fv(t,x,k){if(t==="loan"&&k==="rem")return x.months?Math.max(0,x.months-Object.keys(x.pm).length):"";return x[k]==null?"":x[k]}
+function edRow(t,x){return `<div class="li" style="flex-direction:column;align-items:stretch"><div class="row">${FS[t].map(([k,ty,lb])=>{const v=fv(t,x,k);return ty==="cat"?`<select data-k="${k}" aria-label="${lb}">${CATS.map(c=>`<option ${c===v?"selected":""}>${c}</option>`).join("")}</select>`:`<input data-k="${k}" type="${ty}" ${ty==="number"?'step="any" min="0"':""} value="${esc(v)}" placeholder="${lb}" aria-label="${lb}">`}).join("")}</div><div class="row" style="margin-top:8px"><button class="p" data-ms="${t}:${x.id}">Save</button><button data-mc="1">Cancel</button></div></div>`}
+function renderManage(){
+ const mg=$("mgm").value,inM2=x=>!mg||x.date.slice(0,7)===mg,key=(t,x)=>t+":"+x.id,srt2=(a,b)=>b.date.localeCompare(a.date)||b.id-a.id;
+ const row=(t,x,title,sub,amt)=>me&&me.t===t&&me.id==x.id?edRow(t,x):`<div class="li"><div style="min-width:0"><div>${title}</div><div class="m">${sub}</div></div><div class="row" style="flex:none;flex-wrap:nowrap;align-items:center"><span class="amt">${amt}</span><button class="ib" data-me="${key(t,x)}" aria-label="Edit">✏️</button><button class="ib" data-md="${key(t,x)}" aria-label="Delete" ${cd===key(t,x)?'style="background:var(--bad);color:#fff"':""}>${cd===key(t,x)?"Sure?":"🗑️"}</button></div></div>`;
+ const E='<div class="empty">Nothing here.</div>';
+ $("mex").innerHTML=ex.filter(inM2).sort(srt2).map(e=>row("ex",e,esc(e.cat)+(e.note?" · "+esc(e.note):""),e.date,money(e.amt))).join("")||E;
+ $("mfd").innerHTML=fd.filter(inM2).sort(srt2).map(f=>row("fd",f,esc(f.note||"Funds added"),f.date,"+"+money(f.amt))).join("")||E;
+ $("mtx").innerHTML=tx.filter(inM2).sort(srt2).map(x=>row("tx",x,ef(x.eur)+" → "+rf(x.inr)+(x.note?" · "+esc(x.note):""),x.date+" · rate "+x.rate.toFixed(2)+(x.fee?" · fee "+ef(x.fee):""),"")).join("")||E;
+ $("mcc").innerHTML=bl.cards.map(x=>row("card",x,"💳 "+esc(x.name),"Limit "+money(x.limit)+" · balance "+money(x.used)+" · due day "+(x.day||"–")+" · remind "+x.rd+" days before",money(x.limit-x.used)+" left")+(x.pay||[]).slice().reverse().slice(0,10).map(p=>`<div class="li" style="margin-left:12px"><div><div>${p.k==="p"?"Payment":"Charge"}</div><div class="m">${p.date}</div></div><div class="row" style="flex:none;flex-wrap:nowrap;align-items:center"><span class="amt">${p.k==="p"?"−":"+"}${money(p.amt)}</span><button class="ib" data-mpd="${x.id}:${p.id}" aria-label="Undo">🗑️</button></div></div>`).join("")).join("")||E;
+ $("mls").innerHTML=bl.loans.map(x=>{const c=Object.keys(x.pm).length;return row("loan",x,esc(x.name),"Due day "+(x.day||"–")+" · remind "+(x.rd==null?2:x.rd)+" days before"+(x.months?" · "+c+" of "+x.months+" paid · "+Math.max(0,x.months-c)+" left":" · "+c+" paid"),money(x.emi))}).join("")||E;
+ $("mps").innerHTML=bl.subs.map(s=>`<div style="border-top:1px solid var(--bd);padding-top:6px;margin-top:6px">${row("sub",s,"📺 "+esc(s.name),money(s.price)+" per month"+(s.day?" · due day "+s.day+" · remind "+(s.rd==null?2:s.rd)+" days before":"")+" · "+s.mem.length+" members · "+money(s.mem.length?s.price/s.mem.length:0)+" each","")}<div style="margin-left:12px">${s.mem.map(x=>`<div class="li"><input type="text" data-mn="${s.id}:${x.id}" value="${esc(x.name)}" aria-label="Member name" style="flex:1"><button class="ib" data-mmd="${s.id}:${x.id}" aria-label="Remove member">🗑️</button></div>`).join("")}<div class="row" style="margin-top:6px"><input type="text" data-man="${s.id}" placeholder="New member name"><button data-ma="${s.id}">Add member</button></div></div></div>`).join("")||E;
+}
+function saveEd(key,btn){const[t,id]=key.split(":"),x=arr(t).find(y=>y.id==id),v={};btn.closest(".li").querySelectorAll("[data-k]").forEach(i=>v[i.dataset.k]=i.value);
+ if(t==="ex"){const a=parseFloat(v.amt);if(!(a>0)||!v.date)return;Object.assign(x,{amt:a,cat:v.cat,date:v.date,note:v.note.trim()})}
+ else if(t==="fd"){const a=parseFloat(v.amt);if(!(a>0)||!v.date)return;Object.assign(x,{amt:a,date:v.date,note:v.note.trim()})}
+ else if(t==="tx"){const eur=parseFloat(v.eur),inr=parseFloat(v.inr);if(!(eur>0)||!(inr>0)||!v.date)return;Object.assign(x,{eur,inr,rate:inr/eur,fee:parseFloat(v.fee)||0,date:v.date,note:v.note.trim()})}
+ else if(t==="loan"){const emi=parseFloat(v.emi),c=Object.keys(x.pm).length,dd=parseInt(v.day)||0;if(!v.name.trim()||!(emi>0))return;Object.assign(x,{name:v.name.trim(),emi,months:v.rem===""?0:c+(parseInt(v.rem)||0),day:dd?Math.min(31,Math.max(1,dd)):0,rd:v.rd===""?2:Math.max(0,parseInt(v.rd)||0)})}
+ else if(t==="card"){const lim=parseFloat(v.limit),dd=parseInt(v.day)||0;if(!v.name.trim()||!(lim>0))return;Object.assign(x,{name:v.name.trim(),limit:lim,used:Math.max(0,parseFloat(v.used)||0),day:dd?Math.min(31,Math.max(1,dd)):0,rd:Math.max(0,parseInt(v.rd)||0)})}
+ else{if(!v.name.trim())return;x.name=v.name.trim();x.price=Math.max(0,parseFloat(v.price)||0);const dd=parseInt(v.day)||0;x.day=dd?Math.min(31,Math.max(1,dd)):0;x.rd=v.rd===""?2:Math.max(0,parseInt(v.rd)||0)}
+ savT(t);me=null;render()}
+MG.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.me){const[t,id]=d.me.split(":");me={t,id};cd="";renderManage()}
+ else if(d.mc){me=null;renderManage()}
+ else if(d.ms){saveEd(d.ms,b)}
+ else if(d.md){if(cd===d.md){const[t,id]=d.md.split(":");cd="";delT(t,id);render()}else{const k=d.md;cd=k;setTimeout(()=>{if(cd===k){cd="";renderManage()}},3000);renderManage()}}
+ else if(d.mmd){const[sid,mid]=d.mmd.split(":"),s=bl.subs.find(y=>y.id==sid);s.mem=s.mem.filter(y=>y.id!=mid);sv("bl",bl);render()}
+ else if(d.mpd){const[cid,pid]=d.mpd.split(":"),c=bl.cards.find(y=>y.id==cid),p=c.pay.find(y=>y.id==pid);c.used=Math.round((p.k==="p"?c.used+p.amt:Math.max(0,c.used-p.amt))*100)/100;c.pay=c.pay.filter(y=>y.id!=pid);sv("bl",bl);render()}
+ else if(d.ma){const i=MG.querySelector('[data-man="'+d.ma+'"]'),nm=i.value.trim();if(!nm)return;bl.subs.find(s=>s.id==d.ma).mem.push({id:Date.now(),name:nm,pm:{}});sv("bl",bl);render()}};
+MG.onchange=e=>{const t=e.target;if(t.dataset.mn){const[sid,mid]=t.dataset.mn.split(":"),x=bl.subs.find(y=>y.id==sid).mem.find(y=>y.id==mid);x.name=t.value.trim()||"Member";sv("bl",bl);render()}};
+$("spa").onclick=()=>{const name=$("spn").value.trim(),dd2=parseInt($("spd").value)||0;if(!name){$("sper").textContent="Enter a plan name.";return}bl.subs.push({id:Date.now(),name,price:Math.max(0,parseFloat($("spp").value)||0),mem:[],pp:{},day:dd2?Math.min(31,Math.max(1,dd2)):0,rd:$("spr").value===""?2:Math.max(0,parseInt($("spr").value)||0)});sv("bl",bl);$("spn").value="";$("spp").value="";$("spd").value="";$("spr").value="";$("sper").textContent="";render()};
+$("la").onclick=()=>{const name=$("ln").value.trim(),emi=parseFloat($("le").value),dd=parseInt($("lday").value)||0;if(!name||!(emi>0)){$("ler").textContent="Enter a loan name and monthly EMI.";return}bl.loans.push({id:Date.now(),name,emi,months:parseInt($("lm").value)||0,day:dd?Math.min(31,Math.max(1,dd)):0,rd:$("lrd").value===""?2:Math.max(0,parseInt($("lrd").value)||0),pm:{}});sv("bl",bl);["ln","le","lm","lday","lrd"].forEach(i=>$(i).value="");$("ler").textContent="";render()};
+function dueInfo(c){const t=new Date(),y=t.getFullYear(),mo=t.getMonth(),td=new Date(y,mo,t.getDate()),mk=y+"-"+String(mo+1).padStart(2,"0");
+ const mkD=(yy,mm)=>new Date(yy,mm,Math.min(c.day,new Date(yy,mm+1,0).getDate()));
+ const paid=!!c.pm[mk],d=paid?mkD(y,mo+1):mkD(y,mo),diff=Math.round((d-td)/864e5);
+ return{d,diff,paid,ds:d.toLocaleDateString(undefined,{day:"numeric",month:"short"})}}
+function dueItems(){
+ const a=[],cmx=today().slice(0,7),push=(t,o,icon,name,amt,note,day,rd,pm)=>{if(day)a.push({t,id:o.id,icon,name,amt,note,rd:rd==null?2:rd,i:dueInfo({day,pm})})};
+ bl.cards.forEach(c=>push("card",c,"💳",c.name,c.used,"Balance to pay "+money(c.used)+" · available "+money(c.limit-c.used)+" of "+money(c.limit),c.day,c.rd,c.pm));
+ bl.loans.forEach(x=>{if(!x.months||x.months-Object.keys(x.pm).filter(k=>k<cmx).length>0)push("loan",x,"🏦",x.name,x.emi,"EMI "+money(x.emi)+(x.months?" · "+Math.max(0,x.months-Object.keys(x.pm).length)+" left":""),x.day,x.rd,x.pm)});
+ bl.subs.forEach(s=>{s.pp=s.pp||{};push("plan",s,"📺",s.name,s.price,"Plan "+money(s.price)+" per month",s.day,s.rd,s.pp)});
+ return a}
+function renderCards(){
+ const items=dueItems(),warn=items.filter(x=>!x.i.paid&&x.i.diff<=x.rd).sort((a,b)=>a.i.diff-b.i.diff);
+ $("rem").innerHTML=warn.map(x=>{const i=x.i,bad=i.diff<=0,txt=i.diff<0?`payment is overdue by ${-i.diff} day${i.diff<-1?"s":""}`:i.diff===0?"payment is due today":`payment is due in ${i.diff} day${i.diff>1?"s":""} (${i.ds})`;
+  return `<div class="card" style="border-left:5px solid ${bad?"var(--bad)":"#d97706"}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>🔔 ${x.icon} ${esc(x.name)} ${txt}</b><div style="color:var(--mu);font-size:13px">${x.note}</div></div><button class="p" data-cp="${x.t}:${x.id}" style="flex:none">Mark paid</button></div></div>`}).join("");
+ const up=items.slice().sort((a,b)=>(a.i.paid-b.i.paid)||a.i.diff-b.i.diff);
+ $("upl").innerHTML=up.length?`<section class="card"><h2>📅 Upcoming payments</h2>${up.map(x=>`<div class="li"><div style="min-width:0"><div>${x.icon} ${esc(x.name)}${x.i.paid?" ✓":""}</div><div class="m">${x.i.paid?"Paid this month · next "+x.i.ds:(x.i.diff<0?"Overdue by "+(-x.i.diff)+" day"+(x.i.diff<-1?"s":""):"Due "+x.i.ds+" · in "+x.i.diff+" day"+(x.i.diff===1?"":"s"))+" · remind "+x.rd+" day"+(x.rd===1?"":"s")+" before"}</div></div><span class="amt" style="${x.i.paid?"color:var(--ac)":(x.i.diff<0?"color:var(--bad)":"")}">${money(x.amt)}</span></div>`).join("")}</section>`:"";
+ $("cc").innerHTML=bl.cards.map(c=>{const i=c.day?dueInfo(c):{paid:false,diff:0,ds:"–"},cp=!!c.pm[bmo()],pct=c.limit?c.used/c.limit*100:0,mo=today().slice(0,7),pd=(c.pay||[]).filter(p=>p.k==="p"&&p.date.slice(0,7)===mo).reduce((t,p)=>t+p.amt,0);
+  return `<div class="li" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-cc="${c.id}" ${cp?"checked":""} style="width:22px;height:22px;flex:none" aria-label="Paid"><div style="flex:1;min-width:0"><div>💳 ${esc(c.name)}${cp?" ✓":""}</div><div class="m">Due day ${c.day||"–"} · next ${i.ds} · ${cp?"paid this month":i.diff<0?"overdue":"in "+i.diff+" day"+(i.diff===1?"":"s")}</div></div><div style="text-align:right"><span class="amt">${money(c.used)}</span><div class="m">balance to pay</div></div></div><div class="bar${pct>=80?" over":""}" style="margin-top:6px"><i style="width:${Math.min(100,pct)}%"></i></div><small style="color:var(--mu)">${money(c.limit-c.used)} available of ${money(c.limit)} limit (${Math.round(pct)}% used)${pct>=80?" · high usage":""} · paid this month ${money(pd)}</small><div class="row" style="margin-top:8px"><input type="number" min="0" step="any" inputmode="decimal" placeholder="Amount" data-pa="${c.id}"><button class="p" data-pay="${c.id}">Pay</button><button data-chg="${c.id}">Add charge</button></div></div>`}).join("")||'<div class="empty">No credit cards yet. Add one in Manage.</div>';
+ const cm0=bmo(),cl=bl.cards,call=cl.length>0&&cl.every(c=>c.pm[cm0]);
+ $("ch").innerHTML=cl.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:${call?"var(--ac)":"var(--mu)"}">${call?"✓ All cards paid":cl.filter(c=>c.pm[cm0]).length+" of "+cl.length+" paid"}</b><button data-ta="1">${call?"Untick all":"Tick all"}</button></div>`:"";
+ const mems=bl.subs.flatMap(s=>s.mem),totN=mems.length+bl.loans.length+cl.length+bl.subs.length,paidN=mems.filter(x=>x.pm[cm0]).length+bl.loans.filter(x=>x.pm[cm0]).length+cl.filter(c=>c.pm[cm0]).length+bl.subs.filter(x=>x.pp&&x.pp[cm0]).length;
+ $("allp").innerHTML=totN?(paidN===totN?`<div style="padding:10px 12px;border-radius:10px;background:var(--bar);color:var(--ac);font-weight:600">🎉 All paid for ${cm0}. Everything resets automatically next month.</div>`:`<div style="color:var(--mu);font-size:13px">${paidN} of ${totN} paid this month · ${totN-paidN} pending</div>`):"";
+}
+$("rem").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.cp)return;const[t,id]=b.dataset.cp.split(":"),m=today().slice(0,7),o=(t==="card"?bl.cards:t==="loan"?bl.loans:bl.subs).find(x=>x.id==id);if(t==="plan"){o.pp=o.pp||{};o.pp[m]=1}else o.pm[m]=1;sv("bl",bl);render()};
+$("cc").onchange=e=>{const t=e.target;if(!t.dataset.cc)return;const x=bl.cards.find(y=>y.id==t.dataset.cc),m=bmo();if(t.checked)x.pm[m]=1;else delete x.pm[m];sv("bl",bl);render()};
+$("cc").onclick=e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.pay||b.dataset.chg;if(!id)return;const c=bl.cards.find(x=>x.id==id),a=parseFloat($("cc").querySelector('[data-pa="'+id+'"]').value);if(!(a>0))return;const p=!!b.dataset.pay,amt=p?Math.min(a,c.used):a;if(!(amt>0))return;(c.pay||(c.pay=[])).push({id:Date.now(),amt,date:today(),k:p?"p":"c"});c.used=Math.round((p?c.used-amt:c.used+amt)*100)/100;if(p&&c.used<=0){c.used=0;c.pm[today().slice(0,7)]=1}sv("bl",bl);render()};
+$("cca").onclick=()=>{const name=$("ccn").value.trim(),lim=parseFloat($("ccl").value),dd=parseInt($("ccd").value)||0;if(!name||!(lim>0)||!dd){$("cer").textContent="Enter the card name, limit and due day.";return}bl.cards.push({id:Date.now(),name,limit:lim,used:Math.max(0,parseFloat($("ccu").value)||0),day:Math.min(31,Math.max(1,dd)),rd:$("ccr").value===""?2:Math.max(0,parseInt($("ccr").value)||0),pm:{}});sv("bl",bl);["ccn","ccl","ccu","ccd","ccr"].forEach(i=>$(i).value="");$("cer").textContent="";render()};
+function salFor(m){const k=Object.keys(st.sm||{}).filter(x=>x<=m).sort();return k.length?st.sm[k[k.length-1]]:0}
+function salCalc(m){
+ const inMo=x=>x.date.slice(0,7)===m,exM=ex.filter(inMo),txM=tx.filter(inMo),sal=salFor(m);
+ const loansD=bl.loans.filter(x=>!x.months||x.months-Object.keys(x.pm).filter(k=>k<m).length>0);
+ const loansPaid=bl.loans.filter(x=>x.pm[m]),loansPend=loansD.filter(x=>!x.pm[m]);
+ const plansPaid=bl.subs.filter(s=>s.pp&&s.pp[m]),plansPend=bl.subs.filter(s=>!(s.pp&&s.pp[m]));
+ const exT=sum(exM),trT=txM.reduce((t,x)=>t+x.eur+(x.fee||0),0),lnPaid=tsum(loansPaid,"emi"),lnPend=tsum(loansPend,"emi"),plPaid=tsum(plansPaid,"price"),plPend=tsum(plansPend,"price");
+ const col=bl.subs.reduce((t,s)=>{const n=s.mem.length;return t+(n?s.price/n*s.mem.filter(x=>x.pm[m]).length:0)},0);
+ const ccL=[];bl.cards.forEach(c=>(c.pay||[]).forEach(p=>{if(p.k==="p"&&p.date.slice(0,7)===m)ccL.push({c,p})}));
+ const ccP=ccL.reduce((t,x)=>t+x.p.amt,0),out=exT+trT+lnPaid+plPaid+ccP;
+ return{m,sal,exM,txM,loansPaid,loansPend,plansPaid,plansPend,exT,trT,lnPaid,lnPend,plPaid,plPend,col,ccL,ccP,out,left:sal+col-out,pend:lnPend+plPend}}
+function renderSalary(){
+ st.sm=st.sm||{};
+ const m=$("slm").value||today().slice(0,7),own=st.sm[m]!=null,k=salCalc(m),pc=x=>k.sal?" · "+(x/k.sal*100).toFixed(1)+"% of salary":"";
+ if(document.activeElement!==$("sla"))$("sla").value=own?st.sm[m]:"";
+ $("sla").placeholder=k.sal&&!own?"Carried forward: "+k.sal:"Salary for this month";
+ $("slh").textContent=own?"Salary saved for "+m+".":(k.sal?"No salary saved for this month, so the last saved salary ("+money(k.sal)+") is used.":"Enter your salary to see the breakdown.");
+ const li=(t,sub,amt,col)=>`<div class="li"><div style="min-width:0"><div>${t}</div>${sub?`<div class="m">${sub}</div>`:""}</div><span class="amt"${col?` style="color:${col}"`:""}>${amt}</span></div>`;
+ const net=k.out-k.col,pct=k.sal?Math.max(0,Math.min(100,net/k.sal*100)):0,nL=k.loansPaid.length+k.loansPend.length;
+ $("slb").innerHTML=`<div class="stat" style="margin-bottom:8px"><small>Salary left now (after everything paid)</small><b style="font-size:28px;color:${k.left<0?"var(--bad)":"var(--ac)"}">${money(k.left)}</b></div><div class="bar${net>k.sal?" over":""}"><i style="width:${pct}%"></i></div><small style="color:var(--mu)">${k.sal?Math.round(net/k.sal*100)+"% of your salary is used":"No salary set"}</small>`+
+  li("💼 Salary","",money(k.sal),"var(--ac)")+li("🧾 Expenses",k.exM.length+" items"+pc(k.exT),"−"+money(k.exT))+li("🇩🇪 → 🇮🇳 Transfers to India",k.txM.length+" transfers (amount + fee)"+pc(k.trT),"−"+money(k.trT))+li("🏦 Loan EMIs paid",k.loansPaid.length+" of "+nL+" loans paid"+pc(k.lnPaid),"−"+money(k.lnPaid))+li("📺 Premium plans paid",k.plansPaid.length+" of "+bl.subs.length+" plans paid"+pc(k.plPaid),"−"+money(k.plPaid))+li("📺 Collected from members","paid members’ shares","+"+money(k.col),"var(--ac)")+li("💳 Credit card payments",k.ccL.length+" payments"+pc(k.ccP),"−"+money(k.ccP))+li("<b>Salary left now</b>","",`<b>${money(k.left)}</b>`,k.left<0?"var(--bad)":"var(--ac)")+li("⏳ Still to pay","loans "+money(k.lnPend)+" · premium plans "+money(k.plPend),money(k.pend),"var(--mu)")+li("<b>Left after paying everything</b>","",`<b>${money(k.left-k.pend)}</b>`,k.left-k.pend<0?"var(--bad)":"var(--ac)");
+ const h=t=>`<div style="margin:14px 0 4px;font-weight:600">${t}</div>`,E='<div class="empty">None this month.</div>',bc={};
+ k.exM.forEach(e=>{const o=bc[e.cat]||(bc[e.cat]={t:0,n:0});o.t+=e.amt;o.n++});
+ const lAll=bl.loans.filter(x=>x.pm[m]||k.loansPend.includes(x));
+ $("sld").innerHTML=h("🧾 Expenses by category")+(Object.entries(bc).sort((a,b)=>b[1].t-a[1].t).map(([c,o])=>li(esc(c),o.n+" items"+pc(o.t),money(o.t))).join("")||E)+
+  `<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--mu)">All expenses (${k.exM.length})</summary>${k.exM.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>li(esc(e.cat)+(e.note?" · "+esc(e.note):""),e.date,money(e.amt))).join("")||E}</details>`+
+  h("🇩🇪 → 🇮🇳 Transfers to India")+(k.txM.map(x=>li(ef(x.eur)+" → "+rf(x.inr)+(x.note?" · "+esc(x.note):""),x.date+" · rate "+x.rate.toFixed(2)+(x.fee?" · fee "+ef(x.fee):""),"−"+money(x.eur+(x.fee||0)))).join("")||E)+
+  h("🏦 Loans")+(lAll.map(x=>li(esc(x.name)+(x.pm[m]?" ✓":""),"Due day "+(x.day||"–")+" · "+(x.pm[m]?"paid":"pending"),(x.pm[m]?"−":"")+money(x.emi),x.pm[m]?"":"var(--mu)")).join("")||E)+
+  h("📺 Premium plans")+(bl.subs.map(s=>{const n=s.mem.length,mp=s.mem.filter(x=>x.pm[m]).length,pd=!!(s.pp&&s.pp[m]);return li(esc(s.name)+(pd?" ✓":""),"Due day "+(s.day||"–")+" · "+(pd?"paid":"pending")+" · members paid "+mp+" of "+n+" (collected "+money(n?s.price/n*mp:0)+")",(pd?"−":"")+money(s.price),pd?"":"var(--mu)")}).join("")||E)+
+  h("💳 Credit card payments")+(k.ccL.map(({c,p})=>li(esc(c.name),p.date,"−"+money(p.amt))).join("")||E);
+ const c0=salCalc(today().slice(0,7));$("sSal").textContent=c0.sal?money(c0.sal):"Set salary";$("sL").textContent=c0.sal?money(c0.left):"Set salary";
+}
+function tickAll(a,m){const all=a.length&&a.every(x=>x.pm[m]);a.forEach(x=>{if(all)delete x.pm[m];else x.pm[m]=1})}
+const bmo=()=>$("bm").value||today().slice(0,7);
+$("subs").onclick=e=>{const b=e.target.closest("button");if(!b||!b.dataset.sa)return;tickAll(bl.subs.find(s=>s.id==b.dataset.sa).mem,bmo());sv("bl",bl);render()};
+$("lh").onclick=e=>{if(!e.target.closest("button"))return;tickAll(bl.loans,bmo());sv("bl",bl);render()};
+$("ch").onclick=e=>{if(!e.target.closest("button"))return;tickAll(bl.cards,bmo());sv("bl",bl);render()};
+$("sls").onclick=()=>{const m=$("slm").value||today().slice(0,7),r=$("sla").value;st.sm=st.sm||{};if(r==="")delete st.sm[m];else{const v=parseFloat(r);if(!(v>=0))return;st.sm[m]=v}sv("st",st);render()};
+route();init();
+</script>
+</body>
+</html>
